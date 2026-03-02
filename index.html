@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Carrom · Premium Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+
+        /* Light / Dark variables */
+        :root {
+            --bg-gradient: linear-gradient(145deg, #2b5a2b, #1e3f1e);
+            --board-border: #8b6b4b;
+            --wood-light: #ca9f7c;
+            --wood-dark: #7d5535;
+            --text-light: #f7e3c0;
+            --text-dark: #2a1e12;
+            --panel-bg: rgba(50, 40, 30, 0.85);
+            --shadow: 0 15px 30px rgba(0,0,0,0.6);
+            --btn-bg: #ad7a4b;
+            --btn-border: #f3cd9c;
+            --btn-text: #2a1c0e;
+            --timer-bg: #513e28;
+            --glow: #ffd966;
+        }
+
+        body.dark {
+            --bg-gradient: linear-gradient(145deg, #1a2c1a, #0e1f0e);
+            --board-border: #5a4a3a;
+            --wood-light: #6b5a4a;
+            --wood-dark: #3e3228;
+            --text-light: #ddccb8;
+            --text-dark: #d4c5b2;
+            --panel-bg: rgba(30, 25, 20, 0.9);
+            --shadow: 0 15px 30px rgba(0,0,0,0.8);
+            --btn-bg: #5a4a3a;
+            --btn-border: #a58e72;
+            --btn-text: #efe6d5;
+            --timer-bg: #2f271f;
+            --glow: #b8a477;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            transition: background 0.3s;
+        }
+
+        .game-container {
+            max-width: 780px;
+            width: 100%;
+            background: var(--wood-dark);
+            border-radius: 48px 48px 24px 24px;
+            box-shadow: var(--shadow), inset 0 0 0 2px #b87c4b;
+            padding: 20px 15px 15px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* header with score + controls */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel-bg);
+            border-radius: 60px;
+            border: 2px solid var(--wood-light);
+            padding: 8px 20px;
+            margin-bottom: 15px;
+            color: var(--text-light);
+            box-shadow: inset 0 -2px 5px #3f2c1b;
+            backdrop-filter: blur(4px);
+        }
+
+        .title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: #2c1e12;
+            padding: 0 25px;
+            border-radius: 40px;
+            color: #ffd78c;
+            text-shadow: 2px 2px 0 #4b2f1a;
+            letter-spacing: 2px;
+        }
+
+        .mode-toggles {
+            display: flex;
+            gap: 10px;
+        }
+        .mode-toggles button {
+            background: var(--btn-bg);
+            border: 2px solid var(--btn-border);
+            color: var(--btn-text);
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 4px 15px;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #3f301f;
+            transition: 0.07s;
+        }
+        .mode-toggles button.active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #3f301f;
+            background: #9b7a5a;
+        }
+        .mode-toggles button:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .score-panel {
+            display: flex;
+            gap: 20px;
+            background: #2f241b;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-size: 1.4rem;
+            border: 2px solid #b78a5a;
+        }
+        .score-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .score-item span {
+            font-size: 2rem;
+            min-width: 40px;
+            text-align: center;
+            color: #fad68f;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1/1;
+            border: 8px solid var(--board-border);
+            border-radius: 30px;
+            background: var(--wood-light);
+            box-shadow: inset 0 0 0 4px #533e28, 0 15px 20px black;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #c19a6b;
+            cursor: crosshair;
+        }
+
+        /* control bar below canvas */
+        .control-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--panel-bg);
+            border-radius: 50px;
+            padding: 10px 18px;
+            margin-top: 15px;
+            border: 2px solid var(--wood-light);
+            color: var(--text-light);
+            font-weight: bold;
+            gap: 10px;
+            backdrop-filter: blur(4px);
+        }
+
+        .turn-indicator {
+            background: var(--timer-bg);
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 1.5rem;
+            box-shadow: inset 0 2px 5px #1f150e;
+            min-width: 140px;
+            text-align: center;
+        }
+
+        .timer {
+            background: #1e2a3a;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-family: monospace;
+            font-size: 1.8rem;
+            color: #ffd966;
+            box-shadow: 0 0 10px #ffb347;
+        }
+
+        .power-meter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #2f241b;
+            padding: 5px 15px;
+            border-radius: 40px;
+            flex: 1 1 200px;
+        }
+        .power-bar {
+            height: 20px;
+            background: #3b2f23;
+            border-radius: 20px;
+            flex: 1;
+            overflow: hidden;
+            border: 2px solid #b78a5a;
+        }
+        .power-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f0b000, #ff5e00);
+            transition: width 0.05s;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .action-buttons button, #darkToggle, #pauseBtn {
+            background: var(--btn-bg);
+            border: 2px solid var(--btn-border);
+            color: var(--btn-text);
+            font-size: 1.4rem;
+            font-weight: bold;
+            padding: 8px 18px;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #3f301f;
+            transition: 0.07s;
+            min-width: 60px;
+        }
+        .action-buttons button:active, #darkToggle:active, #pauseBtn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #3f301f;
+        }
+        #darkToggle {
+            font-size: 1.7rem;
+            padding: 5px 15px;
+        }
+
+        /* modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: var(--wood-dark);
+            border: 5px solid #e3b27c;
+            border-radius: 60px;
+            padding: 30px 40px;
+            text-align: center;
+            color: var(--text-light);
+            box-shadow: 0 20px 40px black;
+            max-width: 400px;
+            width: 90%;
+        }
+        .modal-content h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+        .modal-content p {
+            font-size: 1.8rem;
+            margin: 10px 0;
+        }
+        .modal-content button {
+            background: #ad7a4b;
+            border: 4px solid #f3cd9c;
+            color: #2a1c0e;
+            font-size: 2rem;
+            padding: 10px 30px;
+            border-radius: 60px;
+            margin-top: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .title { font-size: 1.3rem; padding: 0 10px; }
+            .score-panel { gap: 8px; font-size: 1rem; }
+            .control-bar { flex-direction: column; align-items: stretch; }
+            .turn-indicator { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body class="light">
+    <div class="game-container">
+        <div class="header">
+            <div class="title">⚡ CHANDAN CARROM ⚡</div>
+            <div class="mode-toggles">
+                <button id="pvpBtn" class="active">👥 PvP</button>
+                <button id="aiBtn">🤖 AI</button>
+            </div>
+            <div class="score-panel">
+                <div class="score-item">⚫ <span id="blackScore">0</span></div>
+                <div class="score-item">⚪ <span id="whiteScore">0</span></div>
+                <div class="score-item">🔴 <span id="redScore">0</span></div>
+            </div>
+        </div>
+
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="600" height="600"></canvas>
+        </div>
+
+        <div class="control-bar">
+            <div class="turn-indicator" id="turnDisplay">Player 1</div>
+            <div class="timer" id="timerDisplay">10s</div>
+            <div class="power-meter">
+                <span>⚡</span>
+                <div class="power-bar"><div class="power-fill" id="powerFill"></div></div>
+            </div>
+            <div class="action-buttons">
+                <button id="pauseBtn">⏸️</button>
+                <button id="resetBtn">🔄</button>
+                <button id="darkToggle">🌙</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- modal -->
+    <div id="endModal" class="modal">
+        <div class="modal-content">
+            <h2 id="winnerTitle">🏆 WINNER 🏆</h2>
+            <p id="winnerMsg"></p>
+            <p id="finalScores"></p>
+            <button id="newGameBtn">NEW GAME</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- AUDIO (BGM + SFX) ----------
+            let audioCtx = null;
+            let bgmGain = null;
+            let bgmMuted = false;
+            let soundEnabled = true;
+            // BGM loop (simple arpeggio)
+            function initAudio() {
+                if (audioCtx) return;
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    bgmGain = audioCtx.createGain();
+                    bgmGain.gain.value = 0.12;
+                    bgmGain.connect(audioCtx.destination);
+
+                    const notes = [261.63, 329.63, 392.00, 523.25];
+                    function scheduleLoop() {
+                        if (!audioCtx || bgmMuted) return;
+                        const startTime = audioCtx.currentTime + 0.1;
+                        for (let i = 0; i < 32; i++) {
+                            let note = notes[i % notes.length];
+                            let osc = audioCtx.createOscillator();
+                            osc.type = 'sine';
+                            osc.frequency.value = note;
+                            let noteGain = audioCtx.createGain();
+                            noteGain.gain.value = 0.1;
+                            noteGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.5 + i*0.4);
+                            osc.connect(noteGain);
+                            noteGain.connect(bgmGain);
+                            osc.start(startTime + i*0.4);
+                            osc.stop(startTime + i*0.4 + 0.5);
+                        }
+                        setTimeout(scheduleLoop, 16000);
+                    }
+                    scheduleLoop();
+                } catch (e) { console.warn("Audio error", e); }
+            }
+
+            function playSfx(type) {
+                if (!audioCtx || !soundEnabled) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                gain.gain.value = 0.1;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                if (type === 'hit') {
+                    osc.frequency.value = 300;
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                } else if (type === 'pocket') {
+                    osc.frequency.value = 150;
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                } else if (type === 'win') {
+                    osc.frequency.value = 600;
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+                }
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            }
+
+            // start audio on first interaction
+            document.body.addEventListener('touchstart', function firstTouch() {
+                initAudio();
+                document.body.removeEventListener('touchstart', firstTouch);
+            }, { once: true });
+            document.body.addEventListener('mousedown', function firstClick() {
+                initAudio();
+                document.body.removeEventListener('mousedown', firstClick);
+            }, { once: true });
+
+            // ---------- GAME STATE ----------
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const w = 600, h = 600;
+
+            // pockets
+            const pockets = [
+                { x: 45, y: 45, r: 22 },
+                { x: 555, y: 45, r: 22 },
+                { x: 45, y: 555, r: 22 },
+                { x: 555, y: 555, r: 22 }
+            ];
+
+            // game objects
+            let pieces = [];
+            let striker = { x: 300, y: 520, r: 18, vx: 0, vy: 0, type: 'striker' };
+
+            // scores
+            let blackPotted = 0, whitePotted = 0, redPotted = 0;
+            const POINTS = { black: 10, white: 10, red: 50 };
+
+            // players & turn
+            let players = [
+                { name: 'Player 1', score: 0, pieces: [] },
+                { name: 'Player 2', score: 0, pieces: [] }
+            ];
+            let currentPlayer = 0; // 0 or 1
+            let aiMode = false;
+            let gamePaused = false;
+            let gameOver = false;
+
+            // physics
+            let moving = false;
+            const threshold = 0.2;
+            const friction = 0.98;
+
+            // drag / power
+            let isDragging = false;
+            let dragValid = false;
+            let dragStart = { x: 0, y: 0 };
+            let dragEnd = { x: 0, y: 0 };
+            let power = 0; // 0-1
+            const maxPower = 18;
+
+            // timer
+            let turnTimeLeft = 10; // seconds
+            let timerInterval = null;
+
+            // UI elements
+            const blackSpan = document.getElementById('blackScore');
+            const whiteSpan = document.getElementById('whiteScore');
+            const redSpan = document.getElementById('redScore');
+            const turnDisplay = document.getElementById('turnDisplay');
+            const timerDisplay = document.getElementById('timerDisplay');
+            const powerFill = document.getElementById('powerFill');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const darkToggle = document.getElementById('darkToggle');
+            const pvpBtn = document.getElementById('pvpBtn');
+            const aiBtn = document.getElementById('aiBtn');
+            const modal = document.getElementById('endModal');
+            const winnerMsg = document.getElementById('winnerMsg');
+            const finalScores = document.getElementById('finalScores');
+            const newGameBtn = document.getElementById('newGameBtn');
+
+            // dark mode
+            darkToggle.addEventListener('click', () => {
+                document.body.classList.toggle('dark');
+                darkToggle.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+            });
+
+            // mode select
+            pvpBtn.addEventListener('click', () => {
+                pvpBtn.classList.add('active');
+                aiBtn.classList.remove('active');
+                aiMode = false;
+                resetGame();
+            });
+            aiBtn.addEventListener('click', () => {
+                aiBtn.classList.add('active');
+                pvpBtn.classList.remove('active');
+                aiMode = true;
+                resetGame();
+            });
+
+            // pause
+            pauseBtn.addEventListener('click', () => {
+                gamePaused = !gamePaused;
+                pauseBtn.textContent = gamePaused ? '▶️' : '⏸️';
+                if (!gamePaused && !moving && !gameOver && (aiMode && currentPlayer === 1)) {
+                    setTimeout(aiMove, 200);
+                }
+            });
+
+            // reset
+            resetBtn.addEventListener('click', resetGame);
+
+            // new game from modal
+            newGameBtn.addEventListener('click', () => {
+                modal.style.display = 'none';
+                resetGame();
+            });
+
+            // ---------- INIT / RESET ----------
+            function resetGame() {
+                blackPotted = 0; whitePotted = 0; redPotted = 0;
+                players[0].score = 0; players[1].score = 0;
+                currentPlayer = 0;
+                gameOver = false;
+                gamePaused = false;
+                pauseBtn.textContent = '⏸️';
+                turnTimeLeft = 10;
+                updateScore();
+
+                // create pieces
+                pieces = [];
+                pieces.push({ x: 300, y: 280, r: 14, vx: 0, vy: 0, type: 'red' });
+                const positions = [
+                    { dx: -30, dy: -20, type: 'black' }, { dx: 30, dy: -20, type: 'white' },
+                    { dx: -15, dy: 8, type: 'black' }, { dx: 15, dy: 8, type: 'white' },
+                    { dx: -45, dy: 8, type: 'black' }, { dx: 45, dy: 8, type: 'white' },
+                    { dx: -30, dy: 35, type: 'black' }, { dx: 30, dy: 35, type: 'white' },
+                    { dx: 0, dy: -35, type: 'black' }, { dx: -20, dy: -48, type: 'white' },
+                    { dx: 20, dy: -48, type: 'black' }, { dx: -45, dy: -18, type: 'white' },
+                    { dx: 45, dy: -18, type: 'black' }, { dx: -30, dy: -55, type: 'white' },
+                    { dx: 30, dy: -55, type: 'black' }, { dx: 0, dy: 45, type: 'white' }
+                ];
+                positions.forEach(p => {
+                    pieces.push({
+                        x: 300 + p.dx,
+                        y: 280 + p.dy,
+                        r: 14,
+                        vx: 0,
+                        vy: 0,
+                        type: p.type
+                    });
+                });
+
+                striker = { x: 300, y: 520, r: 18, vx: 0, vy: 0, type: 'striker' };
+                moving = false;
+                isDragging = false;
+                power = 0;
+                powerFill.style.width = '0%';
+                updateTurnDisplay();
+                startTimer();
+                if (aiMode && currentPlayer === 1) setTimeout(aiMove, 300);
+                draw();
+            }
+
+            function updateScore() {
+                blackSpan.textContent = blackPotted;
+                whiteSpan.textContent = whitePotted;
+                redSpan.textContent = redPotted;
+                players[0].score = blackPotted*10 + (redPotted===1?50:0); // simplified
+                players[1].score = whitePotted*10;
+                // for demo, just show total
+            }
+
+            function updateTurnDisplay() {
+                turnDisplay.textContent = `${players[currentPlayer].name}'s turn`;
+            }
+
+            // timer
+            function startTimer() {
+                if (timerInterval) clearInterval(timerInterval);
+                turnTimeLeft = 10;
+                timerDisplay.textContent = `${turnTimeLeft}s`;
+                timerInterval = setInterval(() => {
+                    if (gamePaused || gameOver || moving) return;
+                    turnTimeLeft--;
+                    timerDisplay.textContent = `${turnTimeLeft}s`;
+                    if (turnTimeLeft <= 0) {
+                        // switch player
+                        currentPlayer = (currentPlayer + 1) % 2;
+                        updateTurnDisplay();
+                        turnTimeLeft = 10;
+                        if (aiMode && currentPlayer === 1) setTimeout(aiMove, 200);
+                    }
+                }, 1000);
+            }
+
+            // physics (same as before)
+            function applyFriction() {
+                striker.vx *= friction; striker.vy *= friction;
+                if (Math.abs(striker.vx) < 0.03) striker.vx = 0;
+                if (Math.abs(striker.vy) < 0.03) striker.vy = 0;
+                pieces.forEach(p => {
+                    p.vx *= friction; p.vy *= friction;
+                    if (Math.abs(p.vx) < 0.03) p.vx = 0;
+                    if (Math.abs(p.vy) < 0.03) p.vy = 0;
+                });
+            }
+
+            function checkMoving() {
+                if (Math.abs(striker.vx) > threshold || Math.abs(striker.vy) > threshold) return true;
+                for (let p of pieces) if (Math.abs(p.vx) > threshold || Math.abs(p.vy) > threshold) return true;
+                return false;
+            }
+
+            function resolveCollisions() {
+                for (let iter = 0; iter < 3; iter++) {
+                    for (let i = 0; i < pieces.length; i++) {
+                        for (let j = i+1; j < pieces.length; j++) {
+                            collide(pieces[i], pieces[j]);
+                        }
+                    }
+                    pieces.forEach(p => collide(striker, p));
+                    wallCollide(striker);
+                    pieces.forEach(p => wallCollide(p));
+                }
+            }
+
+            function collide(a, b) {
+                const dx = b.x - a.x, dy = b.y - a.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                const minDist = a.r + b.r;
+                if (dist < minDist && dist > 0.001) {
+                    const overlap = minDist - dist;
+                    const nx = dx / dist, ny = dy / dist;
+
+                    if (!a.fixed && !b.fixed) {
+                        a.x -= nx * overlap * 0.55;
+                        a.y -= ny * overlap * 0.55;
+                        b.x += nx * overlap * 0.55;
+                        b.y += ny * overlap * 0.55;
+                    } else if (!a.fixed) {
+                        a.x -= nx * overlap;
+                        a.y -= ny * overlap;
+                    } else if (!b.fixed) {
+                        b.x += nx * overlap;
+                        b.y += ny * overlap;
+                    }
+
+                    const vRelX = b.vx - a.vx, vRelY = b.vy - a.vy;
+                    const velAlong = vRelX * nx + vRelY * ny;
+                    if (velAlong > 0) return;
+
+                    const e = 0.65;
+                    let impulse = -(1 + e) * velAlong;
+                    const ma = a.fixed ? 1e7 : 1.2;
+                    const mb = b.fixed ? 1e7 : 1.2;
+                    if (!a.fixed && !b.fixed) impulse /= (1/ma + 1/mb);
+                    else if (!a.fixed) impulse /= (1/ma);
+                    else if (!b.fixed) impulse /= (1/mb);
+
+                    const impX = impulse * nx, impY = impulse * ny;
+                    if (!a.fixed) { a.vx -= impX / ma; a.vy -= impY / ma; }
+                    if (!b.fixed) { b.vx += impX / mb; b.vy += impY / mb; }
+                }
+            }
+
+            function wallCollide(obj) {
+                const r = obj.r;
+                if (obj.x - r < 0) { obj.x = r; obj.vx *= -0.6; }
+                if (obj.x + r > w) { obj.x = w - r; obj.vx *= -0.6; }
+                if (obj.y - r < 0) { obj.y = r; obj.vy *= -0.6; }
+                if (obj.y + r > h) { obj.y = h - r; obj.vy *= -0.6; }
+            }
+
+            function checkPockets() {
+                for (let i = pieces.length-1; i >= 0; i--) {
+                    const p = pieces[i];
+                    for (let pk of pockets) {
+                        const dx = p.x - pk.x, dy = p.y - pk.y;
+                        if (Math.hypot(dx, dy) < pk.r) {
+                            if (p.type === 'black') blackPotted++;
+                            else if (p.type === 'white') whitePotted++;
+                            else if (p.type === 'red') redPotted++;
+                            pieces.splice(i,1);
+                            playSfx('pocket');
+                            updateScore();
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // end game
+            function checkGameOver() {
+                if (pieces.length === 0) {
+                    gameOver = true;
+                    clearInterval(timerInterval);
+                    let winner = players[0].score > players[1].score ? 'Player 1' : (players[1].score > players[0].score ? 'Player 2' : 'Draw');
+                    winnerMsg.textContent = winner + ' wins!';
+                    finalScores.textContent = `P1: ${players[0].score}  |  P2: ${players[1].score}`;
+                    modal.style.display = 'flex';
+                    playSfx('win');
+                }
+            }
+
+            // turn end
+            function endTurn() {
+                if (gameOver) return;
+                checkGameOver();
+                if (gameOver) return;
+                // if player potted a piece, they get another turn (simplified: always switch for demo)
+                // but we'll implement: if potted, same player; else switch
+                // we track pottedThisTurn via a flag
+                if (!pottedThisTurn) {
+                    currentPlayer = (currentPlayer + 1) % 2;
+                }
+                pottedThisTurn = false;
+                updateTurnDisplay();
+                turnTimeLeft = 10;
+                if (aiMode && currentPlayer === 1 && !gamePaused) {
+                    setTimeout(aiMove, 300);
+                }
+            }
+
+            let pottedThisTurn = false;
+
+            // override checkPockets to set flag
+            const originalCheckPockets = checkPockets;
+            checkPockets = function() {
+                for (let i = pieces.length-1; i >= 0; i--) {
+                    const p = pieces[i];
+                    for (let pk of pockets) {
+                        const dx = p.x - pk.x, dy = p.y - pk.y;
+                        if (Math.hypot(dx, dy) < pk.r) {
+                            if (p.type === 'black') blackPotted++;
+                            else if (p.type === 'white') whitePotted++;
+                            else if (p.type === 'red') redPotted++;
+                            pieces.splice(i,1);
+                            pottedThisTurn = true;
+                            playSfx('pocket');
+                            updateScore();
+                            break;
+                        }
+                    }
+                }
+            };
+
+            // AI move
+            function aiMove() {
+                if (gamePaused || gameOver || moving || pieces.length === 0) return;
+                // find nearest piece to striker
+                let target = null;
+                let minDist = Infinity;
+                pieces.forEach(p => {
+                    if (p.type !== 'red') { // ignore red for simplicity
+                        const d = Math.hypot(p.x - striker.x, p.y - striker.y);
+                        if (d < minDist) {
+                            minDist = d;
+                            target = p;
+                        }
+                    }
+                });
+                if (!target) target = pieces[0];
+                if (!target) return;
+                const dx = target.x - striker.x;
+                const dy = target.y - striker.y;
+                const angle = Math.atan2(dy, dx);
+                // apply some random error and power
+                const power = Math.min(15, minDist * 0.3) + 2;
+                striker.vx = Math.cos(angle) * power * 0.8;
+                striker.vy = Math.sin(angle) * power * 0.8;
+                moving = true;
+                playSfx('hit');
+            }
+
+            // drawing (simplified, similar to previous but with wood)
+            function drawWood() {
+                ctx.fillStyle = '#c49a6c';
+                ctx.fillRect(0, 0, w, h);
+                // grain
+                ctx.strokeStyle = '#8b5e3c';
+                for (let i=0; i<20; i++) {
+                    let y = 20 + i*30;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y+Math.sin(i)*10);
+                    ctx.bezierCurveTo(200, y-8, 400, y+10, 600, y-5);
+                    ctx.strokeStyle = '#a57142';
+                    ctx.globalAlpha = 0.2;
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+                ctx.strokeStyle = '#4f3b28';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(10,10,w-20,h-20);
+            }
+
+            function draw() {
+                drawWood();
+                pockets.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, 2*Math.PI);
+                    ctx.fillStyle = '#2f2218';
+                    ctx.shadowBlur = 12;
+                    ctx.fill();
+                    ctx.strokeStyle = '#ad7b4b';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                });
+                pieces.forEach(p => {
+                    let color = p.type==='black'?'#222':(p.type==='white'?'#f0f0f0':'#b31e1e');
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, 2*Math.PI);
+                    ctx.fillStyle = color;
+                    ctx.shadowBlur = 8;
+                    ctx.fill();
+                    ctx.strokeStyle = '#3d2b1a';
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                });
+                // striker
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(striker.x, striker.y, striker.r, 0, 2*Math.PI);
+                ctx.fillStyle = '#5e4b38';
+                ctx.fill();
+                ctx.strokeStyle = '#eec09e';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(striker.x, striker.y, striker.r-4, 0, 2*Math.PI);
+                ctx.strokeStyle = '#ffd966';
+                ctx.setLineDash([4,6]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.shadowBlur = 0;
+
+                if (isDragging && dragValid && !moving) {
+                    ctx.beginPath();
+                    ctx.moveTo(striker.x, striker.y);
+                    ctx.lineTo(dragEnd.x, dragEnd.y);
+                    ctx.strokeStyle = '#ffb347';
+                    ctx.lineWidth = 4;
+                    ctx.setLineDash([8,6]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+
+            // drag handlers
+            function getCoords(e) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = w/rect.width;
+                const scaleY = h/rect.height;
+                let clientX, clientY;
+                if (e.touches) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+                return {
+                    x: Math.min(w, Math.max(0, (clientX - rect.left) * scaleX)),
+                    y: Math.min(h, Math.max(0, (clientY - rect.top) * scaleY))
+                };
+            }
+
+            function startDrag(e) {
+                e.preventDefault();
+                if (moving || gamePaused || gameOver || (aiMode && currentPlayer===1)) return;
+                const coord = getCoords(e);
+                const dx = coord.x - striker.x;
+                const dy = coord.y - striker.y;
+                if (Math.hypot(dx, dy) < striker.r + 15) {
+                    isDragging = true;
+                    dragValid = true;
+                    dragStart = { x: striker.x, y: striker.y };
+                    dragEnd = { x: striker.x, y: striker.y };
+                } else {
+                    dragValid = false;
+                }
+            }
+
+            function dragMove(e) {
+                if (!isDragging || !dragValid || moving) return;
+                e.preventDefault();
+                dragEnd = getCoords(e);
+                const dx = striker.x - dragEnd.x;
+                const dy = striker.y - dragEnd.y;
+                const dist = Math.hypot(dx, dy);
+                power = Math.min(1, dist / maxPower);
+                powerFill.style.width = (power * 100) + '%';
+            }
+
+            function endDrag(e) {
+                if (!isDragging || !dragValid || moving) {
+                    isDragging = false;
+                    return;
+                }
+                e.preventDefault();
+                const dx = striker.x - dragEnd.x;
+                const dy = striker.y - dragEnd.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 5) {
+                    const power = Math.min(dist, maxPower) / 1.8;
+                    striker.vx = dx / dist * power;
+                    striker.vy = dy / dist * power;
+                    moving = true;
+                    playSfx('hit');
+                }
+                isDragging = false;
+                powerFill.style.width = '0%';
+            }
+
+            // update loop
+            function update() {
+                if (!gamePaused && !gameOver && moving) {
+                    striker.x += striker.vx;
+                    striker.y += striker.vy;
+                    pieces.forEach(p => { p.x += p.vx; p.y += p.vy; });
+
+                    resolveCollisions();
+                    applyFriction();
+                    checkPockets();
+
+                    moving = checkMoving();
+                    if (!moving) {
+                        endTurn();
+                    }
+                }
+                draw();
+                requestAnimationFrame(update);
+            }
+
+            // events
+            canvas.addEventListener('mousedown', startDrag);
+            canvas.addEventListener('mousemove', dragMove);
+            canvas.addEventListener('mouseup', endDrag);
+            canvas.addEventListener('mouseleave', endDrag);
+            canvas.addEventListener('touchstart', startDrag, { passive: false });
+            canvas.addEventListener('touchmove', dragMove, { passive: false });
+            canvas.addEventListener('touchend', endDrag, { passive: false });
+            canvas.addEventListener('touchcancel', endDrag, { passive: false });
+
+            // init
+            resetGame();
+            update();
+        })();
+    </script>
+</body>
+</html>
